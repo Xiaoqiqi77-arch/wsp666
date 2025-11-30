@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>欲望比重测试</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap');
+        body { 
+            font-family: 'Noto Serif SC', serif; 
+            background-color: #FAF5FF;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(124, 58, 237, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(91, 33, 182, 0.05) 0%, transparent 20%);
+        }
+        .purple-gradient {
+            background: linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%);
+        }
+        .option-hover {
+            transition: all 0.15s ease;
+        }
+        .option-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.08);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            margin: 0 auto;
+        }
+        .dimension-score {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .option-active {
+            border-color: #7C3AED !important;
+            background-color: #F3E8FF !important;
+            transition: all 0.15s ease;
+        }
+        #options-container {
+            contain: layout paint;
+        }
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e5e7eb;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+        }
+        .legend-color {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            margin-right: 5px;
+        }
+        .question-transition {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 通用页面样式 - 统一激活页设计风格 */
+        .page-container {
+            position: relative;
+            overflow: hidden;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+        .decor-element {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(124, 58, 237, 0.08);
+            z-index: 0;
+        }
+        .card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            transition: transform 0.3s ease;
+            width: 100%;
+            max-width: 500px;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card-header {
+            background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+            padding: 24px;
+            text-align: center;
+            border-bottom: 1px solid #ede9fe;
+        }
+        .logo-circle {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 16px;
+            background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.2);
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #4c1d95;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+        .section-title i {
+            margin-right: 8px;
+            font-size: 18px;
+        }
+        .btn {
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.2);
+        }
+        .btn:hover {
+            box-shadow: 0 6px 20px rgba(124, 58, 237, 0.3);
+            transform: translateY(-2px);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #7c3aed;
+            color: #7c3aed;
+            box-shadow: none;
+        }
+        .btn-outline:hover {
+            background: rgba(124, 58, 237, 0.05);
+        }
+        .copyright-text {
+            font-size: 12px;
+            color: #9ca3af;
+            text-align: center;
+            margin-top: 16px;
+            line-height: 1.4;
+        }
+        .status-message {
+            font-size: 14px;
+            text-align: center;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .status-message i {
+            margin-right: 6px;
+        }
+
+        /* 激活页面专属样式 */
+        .feature-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: #4b5563;
+        }
+        .feature-item i {
+            color: #7c3aed;
+            margin-right: 8px;
+            margin-top: 2px;
+            font-size: 12px;
+        }
+        .theory-card {
+            background: #faf5ff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 3px solid #7c3aed;
+        }
+        .theory-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #4c1d95;
+            margin-bottom: 6px;
+        }
+        .theory-desc {
+            font-size: 13px;
+            color: #6b7280;
+            line-height: 1.5;
+        }
+        .input-group {
+            position: relative;
+            margin-bottom: 16px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px 14px 44px;
+            border: 1px solid #e9d5ff;
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+        }
+        .input-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7c3aed;
+        }
+
+        /* 测试页面专属样式 - 沿用激活页设计语言 */
+        .progress-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding: 0 4px;
+        }
+        .progress-text {
+            color: #7c3aed;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .progress-bar-container {
+            width: 120px;
+            height: 6px;
+            background-color: #f3e8ff;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: #7c3aed;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        .question-card {
+            background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+            border: 1px solid #ede9fe;
+            position: relative;
+        }
+        .question-card::before {
+            content: "";
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            width: 24px;
+            height: 24px;
+            background-color: rgba(124, 58, 237, 0.1);
+            border-radius: 50%;
+            z-index: 0;
+        }
+        .question-number {
+            position: absolute;
+            top: 18px;
+            left: 22px;
+            color: #7c3aed;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 1;
+        }
+        .question-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: #4c1d95;
+            padding-left: 32px;
+            position: relative;
+            z-index: 1;
+            line-height: 1.6;
+        }
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .option-item {
+            padding: 16px;
+            border: 1px solid #e9d5ff;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 15px;
+            color: #4b5563;
+            position: relative;
+            overflow: hidden;
+        }
+        .option-item::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background-color: transparent;
+            transition: background-color 0.2s ease;
+        }
+        .option-item:hover {
+            border-color: #d8b4fe;
+            background-color: #faf5ff;
+        }
+        .option-item.option-active {
+            border-color: #c084fc;
+            background-color: #faf5ff;
+        }
+        .option-item.option-active::after {
+            background-color: #7c3aed;
+        }
+        .navigation-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+        }
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 500;
+        }
+        .nav-btn i {
+            margin: 0 6px;
+        }
+
+        /* 结果页面专属样式 - 统一设计风格 */
+        .result-header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #f3e8ff;
+        }
+        .result-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #4c1d95;
+            margin-bottom: 8px;
+        }
+        .result-subtitle {
+            font-size: 14px;
+            color: #6b7280;
+        }
+        .chart-wrapper {
+            margin-bottom: 24px;
+            padding: 16px;
+            background-color: #faf5ff;
+            border-radius: 16px;
+            border: 1px solid #f3e8ff;
+        }
+        .chart-title {
+            text-align: center;
+            font-size: 15px;
+            font-weight: 600;
+            color: #4c1d95;
+            margin-bottom: 16px;
+        }
+        .dimension-analysis {
+            margin-bottom: 24px;
+        }
+        .analysis-item {
+            padding: 16px;
+            background-color: #faf5ff;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #f3e8ff;
+            transition: transform 0.2s ease;
+        }
+        .analysis-item:hover {
+            transform: translateX(4px);
+        }
+        .analysis-header {
+            font-weight: 600;
+            color: #4c1d95;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+        }
+        .analysis-color {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+            margin-right: 8px;
+            display: inline-block;
+        }
+        .analysis-content {
+            font-size: 14px;
+            color: #6b7280;
+            line-height: 1.6;
+        }
+        .advice-section {
+            margin-top: 16px;
+        }
+        .advice-card {
+            padding: 16px;
+            background-color: #faf5ff;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border-left: 3px solid #7c3aed;
+        }
+        .advice-title {
+            font-weight: 600;
+            color: #4c1d95;
+            margin-bottom: 6px;
+            font-size: 15px;
+        }
+        .advice-content {
+            font-size: 14px;
+            color: #6b7280;
+            line-height: 1.6;
+        }
+        .share-button {
+            width: 100%;
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .share-button i {
+            margin-right: 8px;
+        }
+
+        /* 输入框抖动动画 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- 维度得分提示框 -->
+    <div id="dimension-score" class="dimension-score">
+        <span id="dimension-name"></span> 得分: <span id="current-score"></span>
+    </div>
+
+    <!-- 激活页面 -->
+    <div id="activation-page" class="page-container">
+        <!-- 装饰元素 -->
+        <div class="decor-element" style="width: 180px; height: 180px; top: 15%; left: 10%;"></div>
+        <div class="decor-element" style="width: 220px; height: 220px; bottom: 10%; right: 8%;"></div>
+        
+        <div class="card">
+            <!-- 卡片头部 -->
+            <div class="card-header">
+                <div class="logo-circle">
+                    <i class="fa fa-heart text-white text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-800 mb-2">欲望比重测试</h1>
+                <p class="text-gray-500">专业心理评估 · 深度自我探索</p>
+            </div>
+            
+            <!-- 卡片内容 -->
+            <div class="p-6">
+                <!-- 激活码输入 -->
+                <div class="mb-6">
+                    <label for="activation-code" class="block text-sm font-medium text-gray-700 mb-2">激活码</label>
+                    <div class="input-group">
+                        <span class="input-icon">
+                            <i class="fa fa-shield"></i>
+                        </span>
+                        <input 
+                            type="text" 
+                            id="activation-code" 
+                            class="w-full"
+                            placeholder="请输入激活码"
+                        >
+                    </div>
+                    
+                    <!-- 修改版权声明样式，移除底色 -->
+                    <div class="text-gray-600 text-xs text-center mt-2">
+                        该网站小红书小闵学姐店铺为唯一正版，禁止盗用，盗版必究，如需授权可联系
+                    </div>
+                </div>
+                
+                <!-- 激活按钮 -->
+                <button 
+                    onclick="checkActivation()" 
+                    class="btn purple-gradient w-full"
+                >
+                    立即激活测试
+                </button>
+                
+                <!-- 状态提示 -->
+                <div id="activation-success" class="status-message text-green-600 hidden">
+                    <i class="fa fa-check-circle"></i> 激活成功，正在进入测试...
+                </div>
+                <div id="activation-error" class="status-message text-red-600 hidden">
+                    <i class="fa fa-exclamation-circle"></i> 激活码错误，请重新输入
+                </div>
+                
+                <!-- 测试简介 -->
+                <div class="mb-8 mt-8">
+                    <h2 class="section-title">
+                        <i class="fa fa-info-circle"></i>测试简介
+                    </h2>
+                    <p class="text-gray-600 text-sm mb-4 leading-relaxed">
+                        欲望是人类行为的核心驱动力，本测试基于现代心理学与人格理论，从7个核心维度全面解析你的欲望构成。
+                        通过50道专业题目，精准呈现你的欲望比重分布，帮助你深入了解自我动机，优化人生决策。
+                    </p>
+                    
+                    <h3 class="section-title text-sm mt-6 mb-3">
+                        <i class="fa fa-check-square-o"></i>测试价值
+                    </h3>
+                    <div class="space-y-2">
+                        <div class="feature-item">
+                            <i class="fa fa-angle-right"></i>
+                            <span>揭示潜在动机，理解行为背后的深层原因</span>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fa fa-angle-right"></i>
+                            <span>平衡多元欲望，实现更和谐的生活状态</span>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fa fa-angle-right"></i>
+                            <span>针对性成长建议，助力个人价值实现</span>
+                        </div>
+                        <div class="feature-item">
+                            <i class="fa fa-angle-right"></i>
+                            <span>数据可视化呈现，直观了解自身特质</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 理论工具介绍 -->
+                <div class="mb-8">
+                    <h2 class="section-title">
+                        <i class="fa fa-book"></i>理论工具基础
+                    </h2>
+                    
+                    <div class="theory-card">
+                        <div class="theory-title">马斯洛需求层次理论</div>
+                        <div class="theory-desc">
+                            融合生理需求、安全需求、爱与归属、尊重需求及自我实现的核心框架，构建欲望评估维度。
+                        </div>
+                    </div>
+                    
+                    <div class="theory-card">
+                        <div class="theory-title">人格特质理论</div>
+                        <div class="theory-desc">
+                            基于大五人格模型，结合欲望倾向与人格特质的关联性，提升评估的科学性与准确性。
+                        </div>
+                    </div>
+                    
+                    <div class="theory-card">
+                        <div class="theory-title">动机心理学</div>
+                        <div class="theory-desc">
+                            借鉴现代动机心理学研究成果，区分内在动机与外在动机，全面解析欲望的心理机制。
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 版权信息 -->
+                <div class="copyright-text">
+                    © 2025 欲望比重测试 版权所有 | 专业心理评估工具
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 测试页面 - 应用激活页设计风格 -->
+    <div id="test-page" class="page-container hidden">
+        <!-- 装饰元素 -->
+        <div class="decor-element" style="width: 200px; height: 200px; top: 10%; right: 15%;"></div>
+        <div class="decor-element" style="width: 150px; height: 150px; bottom: 15%; left: 10%;"></div>
+        
+        <div class="card">
+            <!-- 卡片头部 -->
+            <div class="card-header">
+                <div class="logo-circle" style="width: 60px; height: 60px; margin-bottom: 12px;">
+                    <i class="fa fa-question-circle text-white text-xl"></i>
+                </div>
+                <h2 class="text-xl font-bold text-gray-800">欲望比重测试</h2>
+                <p class="text-gray-500 text-sm">请根据你的实际情况选择最符合的选项</p>
+            </div>
+            
+            <!-- 卡片内容 -->
+            <div class="p-6">
+                <!-- 进度指示器 -->
+                <div class="progress-container">
+                    <span class="progress-text" id="question-counter">第1题/共50题</span>
+                    <div class="progress-bar-container">
+                        <div id="progress-bar" class="progress-bar" style="width: 2%"></div>
+                    </div>
+                </div>
+                
+                <!-- 问题卡片 -->
+                <div class="question-card">
+                    <span class="question-number" id="question-num">1</span>
+                    <h3 id="question-text" class="question-text min-h-[60px]">加载题目中...</h3>
+                </div>
+                
+                <!-- 选项列表 -->
+                <div id="options-container" class="options-list">
+                    <!-- 选项将动态生成 -->
+                </div>
+                
+                <!-- 导航按钮 -->
+                <div class="navigation-buttons">
+                    <button 
+                        id="prev-btn" 
+                        onclick="prevQuestion()" 
+                        class="nav-btn btn-outline hidden"
+                    >
+                        <i class="fa fa-arrow-left"></i> 上一题
+                    </button>
+                    <button 
+                        id="next-btn" 
+                        onclick="nextQuestion()" 
+                        class="nav-btn btn purple-gradient"
+                    >
+                        下一题 <i class="fa fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 结果页面 - 应用激活页设计风格 -->
+    <div id="result-page" class="page-container hidden">
+        <!-- 装饰元素 -->
+        <div class="decor-element" style="width: 160px; height: 160px; top: 20%; left: 15%;"></div>
+        <div class="decor-element" style="width: 240px; height: 240px; bottom: 5%; right: 10%;"></div>
+        
+        <div class="card">
+            <!-- 卡片头部 -->
+            <div class="card-header">
+                <div class="logo-circle" style="width: 60px; height: 60px; margin-bottom: 12px;">
+                    <i class="fa fa-bar-chart text-white text-xl"></i>
+                </div>
+                <h2 class="text-xl font-bold text-gray-800">你的欲望比重分析</h2>
+                <p class="text-gray-500 text-sm">基于你的回答生成的个性化分析报告</p>
+            </div>
+            
+            <!-- 卡片内容 -->
+            <div class="p-6">
+                <!-- 结果头部 -->
+                <div class="result-header">
+                    <h3 class="result-title">欲望维度分布</h3>
+                    <p class="result-subtitle">探索你的核心驱动力与潜在动机</p>
+                </div>
+                
+                <!-- 饼图展示 -->
+                <div class="chart-wrapper">
+                    <h4 class="chart-title">欲望比重分布</h4>
+                    <div class="chart-container">
+                        <canvas id="pie-chart"></canvas>
+                    </div>
+                    <!-- 图例 -->
+                    <div id="pie-legend" class="chart-legend"></div>
+                </div>
+                
+                <!-- 雷达图展示 -->
+                <div class="chart-wrapper">
+                    <h4 class="chart-title">欲望维度雷达图</h4>
+                    <div class="chart-container">
+                        <canvas id="radar-chart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 各维度分析 -->
+                <div class="dimension-analysis">
+                    <h3 class="section-title mb-4">
+                        <i class="fa fa-line-chart"></i>维度详细分析
+                    </h3>
+                    
+                    <div id="power-analysis" class="analysis-item">
+                        <div class="analysis-header">
+                            <span class="analysis-color" style="background-color: #475569;"></span>
+                            <span>权力</span>
+                        </div>
+                        <div class="analysis-content"></div>
+                    </div>
+                    
+                    <div id="food-analysis" class="analysis-item">
+                        <div class="analysis-header">
+                            <span class="analysis-color" style="background-color: #84CC16;"></span>
+                            <span>食物</span>
+                        </div>
+                        <div class="analysis-content"></div>
+                    </div>
+                    
+                    <div id="emotion-analysis" class="analysis-item">
+                        <div class="analysis-header">
+                            <span class="analysis-color" style="background-color: #2563EB;"></span>
+                            <span>感情</span>
+                        </div>
+                        <div class="analysis-content"></div>
+                    </div>
+                    
+                    <div id="appearance-analysis" class="analysis-item">
+                        <div class="analysis-header">
+                            <span class="analysis-color" style="background-color: #F97316;"></span>
+                            <span>外貌</span>
+                        </div>
+                        <div class="analysis-content"></div>
+                    </div>
+                    
+                    <div id="fame-analysis" class="analysis-item">
+                        <div class="analysis-header">
+                            <span class="analysis-color" style="background-color: #EC4899;"></span>
+                            <span>名望</span>
+                        </div>
+                        <div class="analysis-content"></div>
+                    </div>
+                    
+                    <div id="money-analysis" class="analysis-item">
+                        <div class="analysis-header">
+                            <span class="analysis-color" style="background-color: #EAB308;"></span>
+                            <span>金钱</span>
+                        </div>
+                        <div class="analysis-content"></div>
+                    </div>
+                    
+                    <div id="lust-analysis" class="analysis-item">
+                        <div class="analysis-header">
+                            <span class="analysis-color" style="background-color: #8B5CF6;"></span>
+                            <span>色欲</span>
+                        </div>
+                        <div class="analysis-content"></div>
+                    </div>
+                </div>
+                
+                <!-- 建议部分 -->
+                <div class="advice-section">
+                    <h3 class="section-title mb-4">
+                        <i class="fa fa-lightbulb-o"></i>个性化建议
+                    </h3>
+                    
+                    <div class="advice-card">
+                        <h4 class="advice-title">性格建议</h4>
+                        <p id="personality-advice" class="advice-content"></p>
+                    </div>
+                    
+                    <div class="advice-card">
+                        <h4 class="advice-title">职场建议</h4>
+                        <p id="career-advice" class="advice-content"></p>
+                    </div>
+                    
+                    <div class="advice-card">
+                        <h4 class="advice-title">成长建议</h4>
+                        <p id="growth-advice" class="advice-content"></p>
+                    </div>
+                </div>
+                
+                <!-- 分享按钮 -->
+                <button class="btn btn-outline share-button">
+                    <i class="fa fa-share-alt"></i> 分享我的测试结果
+                </button>
+                
+                <!-- 版权信息 -->
+                <div class="copyright-text mt-6">
+                    © 2025 欲望比重测试 版权所有 | 专业心理评估工具
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 颜色映射表
+        const colorMap = {
+            '权力': '#475569',
+            '食物': '#84CC16',
+            '感情': '#2563EB',
+            '外貌': '#F97316',
+            '名望': '#EC4899',
+            '金钱': '#EAB308',
+            '色欲': '#8B5CF6'
+        };
+
+        // 激活码验证
+        function checkActivation() {
+            const inputCode = document.getElementById('activation-code').value.trim();
+            const correctCode = 'dqjdbwhf1234';
+            const successMsg = document.getElementById('activation-success');
+            const errorMsg = document.getElementById('activation-error');
+            const activateBtn = document.querySelector('.btn.purple-gradient');
+            
+            // 禁用按钮防止重复提交
+            activateBtn.disabled = true;
+            activateBtn.textContent = '验证中...';
+            
+            // 隐藏之前的状态提示
+            successMsg.classList.add('hidden');
+            errorMsg.classList.add('hidden');
+            
+            // 模拟验证过程
+            setTimeout(() => {
+                if (inputCode === correctCode) {
+                    successMsg.classList.remove('hidden');
+                    
+                    // 跳转至测试页面
+                    setTimeout(() => {
+                        try {
+                            document.getElementById('activation-page').classList.add('hidden');
+                            const testPage = document.getElementById('test-page');
+                            testPage.classList.remove('hidden');
+                            setTimeout(() => loadQuestion(0), 100);
+                        } catch (e) {
+                            console.error('跳转错误:', e);
+                            alert('测试加载失败，请刷新页面重试');
+                            activateBtn.disabled = false;
+                            activateBtn.textContent = '立即激活测试';
+                        }
+                    }, 800);
+                } else {
+                    errorMsg.classList.remove('hidden');
+                    activateBtn.disabled = false;
+                    activateBtn.textContent = '立即激活测试';
+                    
+                    // 输入框抖动效果
+                    const input = document.getElementById('activation-code');
+                    input.style.borderColor = '#ef4444';
+                    input.style.animation = 'shake 0.5s';
+                    setTimeout(() => {
+                        input.style.borderColor = '';
+                        input.style.animation = '';
+                    }, 500);
+                }
+            }, 500);
+        }
+
+        // 支持回车键提交
+        document.getElementById('activation-code').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkActivation();
+            }
+        });
+
+        // 50道测试题，包含色欲维度
+        const questions = [
+            // 权力相关（7题）
+            { content: "你是否喜欢在团队中做决策的感觉？", dimension: "权力" },
+            { content: "你会主动争取领导岗位或负责人角色吗？", dimension: "权力" },
+            { content: "当别人不遵守规则时，你会感到不满吗？", dimension: "权力" },
+            { content: "你是否希望他人能听从你的建议？", dimension: "权力" },
+            { content: "你喜欢制定计划并让他人执行吗？", dimension: "权力" },
+            { content: "你是否经常对他人的工作指手画脚？", dimension: "权力" },
+            { content: "在讨论中，你总是希望自己的观点占上风吗？", dimension: "权力" },
+            
+            // 食物相关（7题）
+            { content: "你会为了品尝美食而特意安排行程吗？", dimension: "食物" },
+            { content: "烹饪或寻找美食会让你感到快乐吗？", dimension: "食物" },
+            { content: "你对食物的品质和口感有较高要求吗？", dimension: "食物" },
+            { content: "心情不佳时，美食能有效改善你的情绪吗？", dimension: "食物" },
+            { content: "你会关注各种美食推荐和评测吗？", dimension: "食物" },
+            { content: "你是否经常尝试制作新的菜肴？", dimension: "食物" },
+            { content: "你愿意为了美食花费超出预算的钱吗？", dimension: "食物" },
+            
+            // 感情相关（7题）
+            { content: "你是否重视与家人朋友的情感连接？", dimension: "感情" },
+            { content: "亲密关系对你的幸福感影响很大吗？", dimension: "感情" },
+            { content: "你愿意为重要的人付出较多时间和精力吗？", dimension: "感情" },
+            { content: "你会主动维护和修复人际关系吗？", dimension: "感情" },
+            { content: "情感上的支持对你来说很重要吗？", dimension: "感情" },
+            { content: "你是否经常需要他人的情感安慰？", dimension: "感情" },
+            { content: "你害怕独处或感到孤独吗？", dimension: "感情" },
+            
+            // 外貌相关（7题）
+            { content: "你会花时间打扮自己以保持良好形象吗？", dimension: "外貌" },
+            { content: "你在意他人对你外形的评价吗？", dimension: "外貌" },
+            { content: "你会关注时尚潮流并尝试跟随吗？", dimension: "外貌" },
+            { content: "保持身材和健康对你来说重要吗？", dimension: "外貌" },
+            { content: "你认为良好的外在形象能带来优势吗？", dimension: "外貌" },
+            { content: "你每天花在整理外表上的时间超过30分钟吗？", dimension: "外貌" },
+            { content: "购买服装和化妆品在你的开支中占比较大吗？", dimension: "外貌" },
+            
+            // 名望相关（7题）
+            { content: "你希望自己的成就被他人认可吗？", dimension: "名望" },
+            { content: "你会在意自己在他人心中的形象吗？", dimension: "名望" },
+            { content: "获得荣誉或奖励会让你感到自豪吗？", dimension: "名望" },
+            { content: "你希望在社交圈中拥有良好口碑吗？", dimension: "名望" },
+            { content: "你会为了维护自己的声誉而谨慎行事吗？", dimension: "名望" },
+            { content: "你是否喜欢在社交场合成为焦点？", dimension: "名望" },
+            { content: "你会因为他人的赞美而感到特别开心吗？", dimension: "名望" },
+            
+            // 金钱相关（7题）
+            { content: "你会为了更高的收入而努力工作吗？", dimension: "金钱" },
+            { content: "你是否有明确的财务规划和储蓄习惯？", dimension: "金钱" },
+            { content: "你认为金钱能带来安全感吗？", dimension: "金钱" },
+            { content: "你会为了省钱而放弃一些非必要消费吗？", dimension: "金钱" },
+            { content: "你是否关注投资理财信息？", dimension: "金钱" },
+            { content: "你会经常比较价格后再购买商品吗？", dimension: "金钱" },
+            { content: "你是否梦想拥有大量财富？", dimension: "金钱" },
+            
+            // 色欲维度（8题，确保总数为50题）
+            { content: "你会被异性的身体魅力所吸引吗？", dimension: "色欲" },
+            { content: "你是否经常幻想浪漫或亲密的场景？", dimension: "色欲" },
+            { content: "身体接触对你来说是亲密关系中重要的部分吗？", dimension: "色欲" },
+            { content: "你会关注与爱情或亲密关系相关的内容吗？", dimension: "色欲" },
+            { content: "你认为性吸引力在伴侣选择中很重要吗？", dimension: "色欲" },
+            { content: "你是否会被有魅力的人分散注意力？", dimension: "色欲" },
+            { content: "亲密关系中的身体满足对你来说重要吗？", dimension: "色欲" },
+            { content: "你会欣赏他人的身体美吗？", dimension: "色欲" }
+        ];
+
+        // 选项及对应分数
+        const options = [
+            { text: "完全不符合", score: 1 },
+            { text: "不太符合", score: 2 },
+            { content: "比较符合", score: 3 }, // 修正属性名
+            { text: "完全符合", score: 4 }
+        ];
+
+        // 测试状态变量
+        let currentQuestion = 0;
+        let scores = { 权力: 0, 食物: 0, 感情: 0, 外貌: 0, 名望: 0, 金钱: 0, 色欲: 0 };
+        let userAnswers = Array(50).fill(0);
+        let isProcessing = false;
+
+        // 创建选项元素
+        function createOptionElement(opt, optIndex, isSelected) {
+            const optionElement = document.createElement('div');
+            optionElement.className = `option-item option-hover ${isSelected ? 'option-active' : ''}`;
+            optionElement.textContent = opt.text || opt.content; // 兼容修正
+            optionElement.dataset.score = opt.score;
+            return optionElement;
+        }
+
+        // 加载题目
+        function loadQuestion(index) {
+            const question = questions[index];
+            document.getElementById('question-counter').textContent = `第${index+1}题/共50题`;
+            document.getElementById('question-num').textContent = index + 1;
+            
+            // 添加题目切换动画
+            const questionText = document.getElementById('question-text');
+            questionText.textContent = question.content;
+            questionText.classList.add('question-transition');
+            setTimeout(() => {
+                questionText.classList.remove('question-transition');
+            }, 300);
+            
+            // 更新进度条
+            const progress = ((index + 1) / 50) * 100;
+            requestAnimationFrame(() => {
+                document.getElementById('progress-bar').style.width = `${progress}%`;
+            });
+
+            // 生成选项
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            const fragment = document.createDocumentFragment();
+            options.forEach((opt, optIndex) => {
+                const isSelected = userAnswers[index] === optIndex + 1;
+                const optionElement = createOptionElement(opt, optIndex, isSelected);
+                optionElement.addEventListener('click', () => handleOptionClick(index, optIndex, opt.score, question.dimension));
+                fragment.appendChild(optionElement);
+            });
+            
+            optionsContainer.appendChild(fragment);
+
+            // 控制上下题按钮显示
+            document.getElementById('prev-btn').classList.toggle('hidden', index === 0);
+            if (index === 49) {
+                document.getElementById('next-btn').textContent = '查看结果';
+                document.getElementById('next-btn').innerHTML = '查看结果 <i class="fa fa-arrow-right"></i>';
+            } else {
+                document.getElementById('next-btn').innerHTML = '下一题 <i class="fa fa-arrow-right"></i>';
+            }
+        }
+
+        // 处理选项点击
+        function handleOptionClick(questionIndex, optionIndex, score, dimension) {
+            if (isProcessing) return;
+            isProcessing = true;
+            
+            // 更新UI
+            const options = document.querySelectorAll('#options-container > div');
+            options.forEach(el => el.classList.remove('option-active'));
+            options[optionIndex].classList.add('option-active');
+            
+            // 计算分数
+            const previousAnswer = userAnswers[questionIndex];
+            if (previousAnswer !== 0) {
+                scores[dimension] -= parseInt(options[previousAnswer - 1].dataset.score);
+            }
+            userAnswers[questionIndex] = optionIndex + 1;
+            scores[dimension] += parseInt(score);
+            
+            // 显示得分提示
+            showDimensionScore(dimension, scores[dimension]);
+            
+            // 自动跳转到下一题（如果不是最后一题）
+            if (currentQuestion < 49) {
+                setTimeout(() => {
+                    currentQuestion++;
+                    loadQuestion(currentQuestion);
+                }, 500); // 延迟500ms让用户看到选择反馈
+            } else {
+                // 最后一题选择后自动显示结果
+                setTimeout(() => {
+                    showResult();
+                }, 500);
+            }
+            
+            isProcessing = false;
+        }
+
+        // 显示维度得分提示
+        function showDimensionScore(dimension, score) {
+            const scoreElement = document.getElementById('dimension-score');
+            const dimensionName = document.getElementById('dimension-name');
+            const currentScore = document.getElementById('current-score');
+            
+            dimensionName.textContent = dimension;
+            currentScore.textContent = score;
+            
+            scoreElement.style.display = 'block';
+            scoreElement.style.opacity = '1';
+            
+            setTimeout(() => {
+                scoreElement.style.opacity = '0';
+                setTimeout(() => {
+                    scoreElement.style.display = 'none';
+                }, 200);
+            }, 800);
+        }
+
+        // 上一题
+        function prevQuestion() {
+            if (currentQuestion > 0 && !isProcessing) {
+                isProcessing = true;
+                currentQuestion--;
+                loadQuestion(currentQuestion);
+                isProcessing = false;
+            }
+        }
+
+        // 下一题
+        function nextQuestion() {
+            if (isProcessing) return;
+            
+            if (userAnswers[currentQuestion] === 0) {
+                alert('请选择一个答案后再继续');
+                return;
+            }
+            
+            isProcessing = true;
+            if (currentQuestion < 49) {
+                currentQuestion++;
+                loadQuestion(currentQuestion);
+            } else {
+                showResult();
+            }
+            isProcessing = false;
+        }
+
+        // 创建饼图图例
+        function createPieLegend() {
+            const legendContainer = document.getElementById('pie-legend');
+            legendContainer.innerHTML = '';
+            
+            const dimensions = ['权力', '食物', '感情', '外貌', '名望', '金钱', '色欲'];
+            dimensions.forEach(dimension => {
+                const legendItem = document.createElement('div');
+                legendItem.className = 'legend-item';
+                
+                const colorBox = document.createElement('div');
+                colorBox.className = 'legend-color';
+                colorBox.style.backgroundColor = colorMap[dimension];
+                
+                const textNode = document.createTextNode(dimension);
+                
+                legendItem.appendChild(colorBox);
+                legendItem.appendChild(textNode);
+                legendContainer.appendChild(legendItem);
+            });
+        }
+
+        // 显示测试结果
+        function showResult() {
+            // 计算各维度百分比
+            const totalScore = Object.values(scores).reduce((a, b) => a + parseInt(b), 0);
+            const percentages = {
+                权力: (scores.权力 / totalScore * 100).toFixed(1),
+                食物: (scores.食物 / totalScore * 100).toFixed(1),
+                感情: (scores.感情 / totalScore * 100).toFixed(1),
+                外貌: (scores.外貌 / totalScore * 100).toFixed(1),
+                名望: (scores.名望 / totalScore * 100).toFixed(1),
+                金钱: (scores.金钱 / totalScore * 100).toFixed(1),
+                色欲: (scores.色欲 / totalScore * 100).toFixed(1)
+            };
+
+            // 切换到结果页面
+            document.getElementById('test-page').classList.add('hidden');
+            document.getElementById('result-page').classList.remove('hidden');
+
+            // 绘制饼图
+            const pieCtx = document.getElementById('pie-chart').getContext('2d');
+            
+            if (window.pieChartInstance) {
+                window.pieChartInstance.destroy();
+            }
+
+            const pieData = {
+                labels: ['权力', '食物', '感情', '外貌', '名望', '金钱', '色欲'],
+                datasets: [{
+                    data: [
+                        parseFloat(percentages.权力),
+                        parseFloat(percentages.食物),
+                        parseFloat(percentages.感情),
+                        parseFloat(percentages.外貌),
+                        parseFloat(percentages.名望),
+                        parseFloat(percentages.金钱),
+                        parseFloat(percentages.色欲)
+                    ],
+                    backgroundColor: [
+                        colorMap['权力'],
+                        colorMap['食物'],
+                        colorMap['感情'],
+                        colorMap['外貌'],
+                        colorMap['名望'],
+                        colorMap['金钱'],
+                        colorMap['色欲']
+                    ],
+                    borderWidth: 1,
+                    hoverOffset: 4
+                }]
+            };
+
+            const pieOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    datalabels: {
+                        display: true,
+                        color: '#ffffff',
+                        font: {
+                            weight: 'bold',
+                            size: 11
+                        },
+                        formatter: function(value, context) {
+                            const label = context.chart.data.labels[context.dataIndex];
+                            return `${label}\n${value}%`;
+                        },
+                        align: 'center',
+                        anchor: 'center',
+                        lineHeight: 1.2
+                    },
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.label}: ${context.raw}%`;
+                            }
+                        }
+                    }
+                }
+            };
+
+            window.pieChartInstance = new Chart(pieCtx, {
+                type: 'pie',
+                data: pieData,
+                options: pieOptions,
+                plugins: [ChartDataLabels]
+            });
+
+            // 创建并显示图例
+            createPieLegend();
+
+            // 绘制雷达图
+            const radarCtx = document.getElementById('radar-chart').getContext('2d');
+            
+            if (window.radarChartInstance) {
+                window.radarChartInstance.destroy();
+            }
+
+            window.radarChartInstance = new Chart(radarCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['权力', '食物', '感情', '外貌', '名望', '金钱', '色欲'],
+                    datasets: [{
+                        label: '欲望强度',
+                        data: [
+                            scores.权力, scores.食物, scores.感情,
+                            scores.外貌, scores.名望, scores.金钱, scores.色欲
+                        ],
+                        backgroundColor: 'rgba(124, 58, 237, 0.2)',
+                        borderColor: '#7C3AED',
+                        pointBackgroundColor: '#7C3AED'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: 32,
+                            ticks: {
+                                stepSize: 8
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 各维度分析
+            const analysis = {
+                权力: getAnalysisText('权力', percentages.权力),
+                食物: getAnalysisText('食物', percentages.食物),
+                感情: getAnalysisText('感情', percentages.感情),
+                外貌: getAnalysisText('外貌', percentages.外貌),
+                名望: getAnalysisText('名望', percentages.名望),
+                金钱: getAnalysisText('金钱', percentages.金钱),
+                色欲: getAnalysisText('色欲', percentages.色欲)
+            };
+
+            document.getElementById('power-analysis').querySelector('.analysis-content').textContent = analysis.权力;
+            document.getElementById('food-analysis').querySelector('.analysis-content').textContent = analysis.食物;
+            document.getElementById('emotion-analysis').querySelector('.analysis-content').textContent = analysis.感情;
+            document.getElementById('appearance-analysis').querySelector('.analysis-content').textContent = analysis.外貌;
+            document.getElementById('fame-analysis').querySelector('.analysis-content').textContent = analysis.名望;
+            document.getElementById('money-analysis').querySelector('.analysis-content').textContent = analysis.金钱;
+            document.getElementById('lust-analysis').querySelector('.analysis-content').textContent = analysis.色欲;
+
+            // 生成建议
+            const maxDimension = Object.keys(percentages).sort((a, b) => percentages[b] - percentages[a])[0];
+            document.getElementById('personality-advice').textContent = getAdvice('personality', maxDimension);
+            document.getElementById('career-advice').textContent = getAdvice('career', maxDimension);
+            document.getElementById('growth-advice').textContent = getAdvice('growth', maxDimension);
+        }
+
+        // 生成各维度分析文本
+        function getAnalysisText(dimension, percentage) {
+            const high = parseFloat(percentage) > 18;
+            const medium = parseFloat(percentage) > 10 && parseFloat(percentage) <= 18;
+            
+            const texts = {
+                权力: high ? "你对权力有较强的渴望，喜欢掌控局面和影响他人，适合担任领导角色。在团队中你倾向于主导决策，享受指挥和管理的过程。" : 
+                       medium ? "你对权力有一定追求，既能够领导他人也愿意配合团队，是很好的团队成员。你在适当的时候会展现领导力，但也懂得倾听。" : 
+                       "你对权力欲望较低，更倾向于配合而非主导，适合专注于具体事务的工作。你不喜欢争权夺利，更享受平稳的工作环境。",
+                食物: high ? "美食对你有强烈吸引力，你享受味蕾的体验，可能在饮食方面投入较多精力。探索新的美食和烹饪方式能给你带来极大满足感。" : 
+                       medium ? "你喜欢美食，但不会过度沉迷，能够平衡享受与节制。饮食对你来说是生活的乐趣之一，但不会成为主要追求。" : 
+                       "食物对你而言主要是满足基本需求，你不太追求饮食的品质和多样性。你更注重实用性，对美食没有特别的热情。",
+                感情: high ? "你非常重视情感连接，人际关系对你至关重要，愿意为感情付出很多。你渴望亲密的关系，害怕孤独，需要情感上的支持和陪伴。" : 
+                       medium ? "你重视感情但也保持独立，能够在关系中找到平衡。你珍惜重要的人际关系，但也拥有自己的个人空间和独立性。" : 
+                       "你相对独立，不太依赖情感关系，更注重个人空间和自主。你能够享受独处的时光，对人际关系没有强烈的依赖感。",
+                外貌: high ? "你非常在意自己的外在形象，愿意投入时间和金钱来保持良好外表。你认为外在形象是个人价值的重要体现，注重仪容仪表。" : 
+                       medium ? "你关注自己的形象但不过分执着，保持整洁得体对你来说很重要。你会适当打扮自己，但不会为此花费过多精力。" : 
+                       "你不太在意外表，更看重内在品质，对打扮修饰兴趣较低。你认为内在的才华和品格比外在形象更重要。",
+                名望: high ? "你渴望获得他人的认可和赞美，重视自己的社会声誉和形象。你希望在社交圈中有良好的口碑，在意他人对你的评价。" : 
+                       medium ? "你希望得到适当的认可，但不会为了名声而刻意表现。你有一定的成就动机，但更看重真实的自我而非表面的赞誉。" : 
+                       "你不太在意他人的评价，更注重自我认可，不为虚名所累。你坚持做自己认为正确的事情，不受外界评价的影响。",
+                金钱: high ? "你对金钱有较强的追求，重视财务安全和物质保障，可能擅长理财。你认为财富积累是安全感和成功的重要标志。" : 
+                       medium ? "你重视金钱但不拜金，能够平衡物质追求与其他生活目标。你会合理规划财务，但也懂得享受生活中的非物质美好。" : 
+                       "你对金钱欲望较低，更看重非物质的满足感，对财富积累不太在意。你认为金钱只是工具，而非人生的终极目标。",
+                色欲: high ? "你对情感与身体的亲密连接有较强需求，性吸引力在你的人际关系中占重要地位。你欣赏身体的美感，重视亲密关系中的身体接触。" : 
+                       medium ? "你重视亲密关系中的身体连接，但能保持理性和适度，不会过度沉迷。你认为身体亲密是情感连接的一部分，但并非全部。" : 
+                       "你对身体亲密的欲望较低，更注重精神层面的连接，对性吸引力不太敏感。你认为情感共鸣和精神契合比身体吸引更重要。"
+            };
+            
+            return texts[dimension];
+        }
+
+        // 生成建议文本
+        function getAdvice(type, dimension) {
+            const advice = {
+                personality: {
+                    权力: "你的性格中带有较强的掌控欲和领导力，这是宝贵的特质。建议在坚持主见的同时，多倾听他人意见，学会适度放权，这会让你更受欢迎。培养同理心，理解不同人的需求和想法，你的领导力会更加成熟。",
+                    食物: "你懂得享受生活中的美好，尤其在饮食方面。建议保持这种对生活的热情，但也要注意饮食健康和节制，避免过度沉溺影响健康。可以将这份热情扩展到其他生活领域，丰富自己的人生体验。",
+                    感情: "你重感情、善解人意，这是很好的品质。但也要注意保持自我，不要在关系中过度牺牲自己的需求，健康的关系需要双方共同经营。学会设立健康的边界，在关爱他人的同时保护好自己的情感需求。",
+                    外貌: "你注重形象管理，这能给你带来自信和优势。建议在关注外表的同时，也注重内在修养的提升，内外兼修会让你更有魅力。培养深度的兴趣爱好和专业能力，让你的魅力更加持久。",
+                    名望: "你在意他人评价并渴望认可，这会促使你不断进步。但不要让他人的看法左右你的决定，保持自我判断和独立思考同样重要。专注于做有价值的事情，真实的成就比表面的赞誉更重要。",
+                    金钱: "你重视财务安全，这体现了你的务实和规划能力。建议在积累财富的同时，也不要忽视生活中的其他美好，平衡物质与精神追求。学会享受财富带来的自由，而非成为金钱的奴隶。",
+                    色欲: "你重视亲密关系中的身体连接，这是人性自然的一部分。建议在尊重他人的前提下表达自己的需求，同时也要理解情感连接需要精神层面的共鸣。培养情感智慧，让亲密关系更加健康和持久。"
+                },
+                career: {
+                    权力: "你适合从事需要领导能力和决策力的工作，如管理岗位、项目负责人、创业等。在团队中，你的组织能力和决断力会成为宝贵的资产。建议学习系统的管理知识，提升团队建设和沟通能力。",
+                    食物: "你可以考虑与饮食相关的职业，如厨师、美食评测、餐饮管理、食品研发等。将兴趣与工作结合，会让你更有动力和成就感。也可以发展为美食内容创作者，分享你的美食体验。",
+                    感情: "你适合从事需要良好人际互动的工作，如心理咨询、教育、客户服务、人力资源等。你的共情能力和沟通技巧会让你在这些领域表现出色。建议学习专业的沟通和心理辅导技巧，提升专业能力。",
+                    外貌: "你可能适合时尚、美容、演艺、形象设计或需要良好形象的行业。你的审美能力和自我管理能力会成为你职业发展的优势。可以考虑成为形象顾问，帮助他人提升外在形象和自信。",
+                    名望: "你适合能够获得社会认可的职业，如公众人物、专业人士、社会服务、教育培训等。你的成就动机和表现欲会推动你在这些领域取得成功。选择能发挥你才能并获得认可的职业方向。",
+                    金钱: "你适合从事金融、商务、创业、投资等与财富创造相关的工作。你的理财意识和务实精神会帮助你在这些领域获得良好发展。建议系统学习金融知识，提升专业能力和风险控制意识。",
+                    色欲: "你可能适合需要良好人际敏感度的职业，如心理咨询、关系辅导、演艺、人力资源等领域。你的情感感知力和人际洞察力是重要优势。可以发展成为亲密关系咨询师，帮助他人建立健康的关系。"
+                },
+                growth: {
+                    权力: "在成长过程中，建议多学习领导力和沟通技巧，了解如何更好地影响他人而非控制他人。同时也要学会欣赏团队合作的价值，培养同理心。尝试在不同的团队角色中锻炼自己，理解不同位置的视角。",
+                    食物: "建议深入了解饮食文化和营养学，将对美食的热爱转化为更有深度的知识。同时培养其他兴趣爱好，丰富自己的生活体验。可以尝试烹饪、美食摄影等创造性的表达方式，提升生活品质。",
+                    感情: "建议学习沟通技巧和情绪管理，提升处理人际关系的能力。同时也要学会建立健康的边界，在关爱他人的同时保护好自己。参与社交活动，拓展人际关系，但也要给自己留出独处和反思的时间。",
+                    外貌: "建议将对外表的关注转化为对整体形象和气质的塑造，包括言谈举止、知识储备等方面。持续学习和成长会让你更有持久的魅力。培养内在的自信，这比任何外在修饰都更重要。",
+                    名望: "建议专注于提升自身能力和贡献价值，而非仅仅追求表面的认可。真实的成就和贡献才是获得持久尊重的基础。设定有意义的目标，通过实际行动和成果获得真正的认可。",
+                    金钱: "建议系统学习理财知识，提升财富管理能力。同时也要思考金钱之外的人生意义，培养精神层面的追求和满足感。学会平衡储蓄和消费，让金钱服务于你的人生目标而非成为负担。",
+                    色欲: "建议学习健康的亲密关系知识，理解情感与身体连接的平衡之道。培养情感智慧，学会在关系中保持尊重与自律，促进健康的人际发展。关注身心健康，保持适度的运动和良好的生活习惯。"
+                }
+            };
+            
+            return advice[type][dimension];
+        }
+    </script>
+</body>
+</html>
